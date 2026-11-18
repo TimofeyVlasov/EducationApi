@@ -22,7 +22,9 @@ namespace WebAPI.DbContexts
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             //base.OnConfiguring(optionsBuilder);
-            optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=WebAPIDb;Username=postgres;Password=S5SLV6STRZ9");
+            var connectionString = Environment.GetEnvironmentVariable("EDUCATION_DB_CONNECTION")
+                ?? "Host=localhost;Port=5432;Database=WebAPIDb;Username=postgres;Password=S5SLV6STRZ9";
+            optionsBuilder.UseNpgsql(connectionString);
         }
     }
 }

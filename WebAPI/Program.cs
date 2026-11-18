@@ -3,6 +3,9 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using WebAPI;
 using WebAPI.DbContexts;
+using Microsoft.EntityFrameworkCore;
+using WebAPI.Models.Users;
+using WebAPI.Utils;
 
 const string ClienAppCors = "ClienAppCors";
 
@@ -80,6 +83,22 @@ builder.Services.AddDbContext<ApplicationContext>();
 
 var app = builder.Build();
 
+if (Environment.GetEnvironmentVariable("EDUCATION_APPLY_MIGRATIONS") == "true")
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationContext>();
+    context.Database.Migrate();
+
+    var adminLogin = Environment.GetEnvironmentVariable("EDUCATION_ADMIN_LOGIN");
+    var adminPassword = Environment.GetEnvironmentVariable("EDUCATION_ADMIN_PASSWORD");
+    if (!string.IsNullOrEmpty(adminLogin) && !string.IsNullOrEmpty(adminPassword)
+        && !context.Users.Any(user => user.Login == adminLogin))
+    {
+        context.Users.Add(new User { Login = adminLogin, Password = AuthUtils.HashPassword(adminPassword), Role = "admin" });
+        context.SaveChanges();
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -89,7 +108,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors(ClienAppCors);
 
 app.UseAuthentication();

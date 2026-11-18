@@ -80,9 +80,22 @@ namespace WebAPI.Controllers
         [Authorize(Roles = "admin, manager")]
         public IActionResult DeleteStudent(int id)
         {
-            var _student = _context.Students.FirstOrDefault(s => s.Id == id);
+            var _student = _context.Students
+                .Include(s => s.UserFiles)
+                .Include(s => s.Enrollment)
+                .Include(s => s.StudentProgress)
+                .FirstOrDefault(s => s.Id == id);
             if (_student != null)
             {
+                var path = Path.Combine(Directory.GetCurrentDirectory(), "filesStorage");
+                foreach (var file in _student.UserFiles)
+                {
+                    System.IO.File.Delete(Path.Combine(path, file.SystemName));
+                }
+
+                _context.UserFiles.RemoveRange(_student.UserFiles);
+                _context.Enrollments.RemoveRange(_student.Enrollment);
+                _context.StudentProgresses.RemoveRange(_student.StudentProgress);
                 _context.Students.Remove(_student);
                 _context.SaveChanges();
                 return Ok();

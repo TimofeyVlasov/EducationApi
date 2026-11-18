@@ -88,12 +88,16 @@ namespace WebAPI.Controllers
         {
             try
             {
-                var path = Path.Combine(Directory.GetCurrentDirectory(), FILES_DIRECTORY);
-                if (!Directory.Exists(path))
+                var file = _context.UserFiles.FirstOrDefault(f => f.SystemName == systemName);
+                if (file == null)
                 {
                     return BadRequest("File not found");
                 }
-                System.IO.File.Delete(Path.Combine(path, systemName));
+
+                var path = Path.Combine(Directory.GetCurrentDirectory(), FILES_DIRECTORY);
+                System.IO.File.Delete(Path.Combine(path, file.SystemName));
+                _context.UserFiles.Remove(file);
+                _context.SaveChanges();
                 return Ok();
             }
             catch (Exception ex)
